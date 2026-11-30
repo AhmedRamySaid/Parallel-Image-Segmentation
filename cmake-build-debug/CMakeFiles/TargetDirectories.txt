@@ -1,3 +1,0 @@
-C:/Users/pc/CLionProjects/Parallel_Image_Segmentation/cmake-build-debug/CMakeFiles/Parallel_Image_Segmentation.dir
-C:/Users/pc/CLionProjects/Parallel_Image_Segmentation/cmake-build-debug/CMakeFiles/edit_cache.dir
-C:/Users/pc/CLionProjects/Parallel_Image_Segmentation/cmake-build-debug/CMakeFiles/rebuild_cache.dir
