@@ -16,6 +16,14 @@ desktop.ini
 CMakeUserPresets.json
 CMakeLists.txt.user
 
+# CMake / CLion build output
+cmake-build-*/
+build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
 # Profiling / coverage output
 *.gcda
 *.gcno
