@@ -1,6 +1,5 @@
 #include "../../include/kmeans_common.h"
 #include <cmath>
-#include <limits>
 #include <algorithm>
 
 std::vector<double> init_centroids(int K) {
@@ -16,13 +15,11 @@ std::vector<double> init_centroids(int K) {
 }
 
 int nearest_centroid(const std::vector<double>& centroids, uint8_t pixel) {
-    double min_dist = std::numeric_limits<double>::max();
+    double min_dist = std::numeric_limits<double>::max(); // max for a pixel is 255
     int best_cluster = 0;
-    double val = static_cast<double>(pixel);
 
     for (size_t c = 0; c < centroids.size(); ++c) {
-        double dist = std::abs(val - centroids[c]);
-        if (dist < min_dist) {
+        if (double dist = std::abs(pixel - centroids[c]); dist < min_dist) {
             min_dist = dist;
             best_cluster = static_cast<int>(c);
         }
@@ -57,9 +54,11 @@ double update_centroids(const uint8_t* image, int n,
 }
 
 void apply_segmentation(uint8_t* image, int n, const std::vector<double>& centroids) {
-    for (int i = 0; i < n; ++i) {
-        int cluster = nearest_centroid(centroids, image[i]);
-        double rounded = std::round(centroids[cluster]);
-        image[i] = static_cast<uint8_t>(std::clamp(rounded, 0.0, 255.0));
+    // Lookup table to remove the need of multiple nearest_centroid calls
+    uint8_t lut[256];
+    for (int v = 0; v < 256; ++v) {
+        int c = nearest_centroid(centroids, v);
+        lut[v] = static_cast<uint8_t>(std::clamp(std::round(centroids[c]), 0.0, 255.0));
     }
+    for (int i = 0; i < n; ++i) image[i] = lut[image[i]];
 }
