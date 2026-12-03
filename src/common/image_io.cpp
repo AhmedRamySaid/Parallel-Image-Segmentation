@@ -1,8 +1,10 @@
-#define STB_IMAGE_IMPLEMENTATION
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "../../third_party/stb/stb_image.h"
-#include "../../third_party/stb/stb_image_write.h"
 #include "../../include/image_io.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "../../third_party/stb/stb_image.h"
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "../../third_party/stb/stb_image_write.h"
 
 #include <cstdio>
 
