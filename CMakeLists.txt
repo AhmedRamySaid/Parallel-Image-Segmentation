@@ -7,4 +7,9 @@ add_executable(Parallel_Image_Segmentation main.cpp
         third_party/stb/stb_image.h
         third_party/stb/stb_image_write.h
         src/common/image_io.cpp
-        include/image_io.h)
+        include/image_io.h
+        include/kmeans_common.h
+        src/mpi/mpi.cpp
+        src/openmp/openmp.cpp
+        src/sequential/sequential.cpp
+)
