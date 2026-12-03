@@ -12,4 +12,5 @@ add_executable(Parallel_Image_Segmentation main.cpp
         src/mpi/mpi.cpp
         src/openmp/openmp.cpp
         src/sequential/sequential.cpp
+        src/common/kmeans_common.cpp
 )
