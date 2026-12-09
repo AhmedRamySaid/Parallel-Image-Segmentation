@@ -8,7 +8,7 @@
 int main() {
     const char* in_path  = "data/input/Mushroom.jpg";
     const char* out_path = "data/output/Mushroom_seq.png";
-    int K = 2;
+    int K = 100;
 
     int width, height;
     uint8_t* image = input_image(&width, &height, in_path);
