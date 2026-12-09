@@ -1,50 +1,57 @@
+#include <bits/stdc++.h>
 #include "../../include/kmeans_common.h"
-#include <array>
-#include <algorithm>
-#include <cmath>
+
+using namespace std;
 
 namespace sequential {
 
-    KMeansResult run_kmeans(const uint8_t* image, int n, const KMeansParams& params) {
-        // 1. Build the histogram once: O(n)
-        std::array<uint64_t, 256> hist{};
-        for (int i = 0; i < n; ++i) hist[image[i]]++;
+KMeansResult run_kmeans(const uint8_t* image, int n, const KMeansParams& params) {
+    vector<double> centroids = init_centroids(params.K);
 
-        const int K = params.K;
-        std::vector<double> centroids = init_centroids(K);
-        std::vector<double> sum(K);
-        std::vector<uint64_t> cnt(K);
+    // 1. Build 256-bin intensity histogram once: O(n)
+    array<int, 256> hist{};
+    for (int i = 0; i < n; ++i) {
+        hist[image[i]]++;
+    }
 
-        int iter = 0;
-        for (; iter < params.max_iter; ++iter) {
-            std::fill(sum.begin(), sum.end(), 0.0);
-            std::fill(cnt.begin(), cnt.end(), 0);
+    int K = params.K;
+    vector<double> sum(K, 0.0);
+    vector<int> count(K, 0);
 
-            // 2. Assignment + accumulation over 256 bins instead of n pixels
-            for (int v = 0; v < 256; ++v) {
-                if (hist[v] == 0) continue;
-                int c = nearest_centroid(centroids, static_cast<uint8_t>(v));
-                sum[c] += static_cast<double>(v) * static_cast<double>(hist[v]);
-                cnt[c] += hist[v];
-            }
+    int iter = 0;
+    for (; iter < params.max_iter; ++iter) {
+        fill(sum.begin(), sum.end(), 0.0);
+        fill(count.begin(), count.end(), 0);
 
-            // 3. Update centroids, track max shift (empty clusters keep their centroid)
-            double max_shift = 0.0;
-            for (int c = 0; c < K; ++c) {
-                if (cnt[c] > 0) {
-                    double new_c = sum[c] / static_cast<double>(cnt[c]);
-                    max_shift = std::max(max_shift, std::abs(new_c - centroids[c]));
-                    centroids[c] = new_c;
+        // 2. Assignment + accumulation over 256 intensity levels: O(256 * K)
+        for (int v = 0; v < 256; ++v) {
+            if (hist[v] == 0) continue;
+
+            int cluster = nearest_centroid(centroids, static_cast<uint8_t>(v));
+            sum[cluster] += static_cast<double>(v) * hist[v];
+            count[cluster] += hist[v];
+        }
+
+        // 3. Update centroids & check convergence: O(K)
+        double max_shift = 0.0;
+        for (int c = 0; c < K; ++c) {
+            if (count[c] > 0) {
+                double new_centroid = sum[c] / count[c];
+                double shift = abs(new_centroid - centroids[c]);
+                if (shift > max_shift) {
+                    max_shift = shift;
                 }
-            }
-
-            if (max_shift < params.tolerance) {
-                iter++;
-                break;
+                centroids[c] = new_centroid;
             }
         }
 
-        return KMeansResult{centroids, iter};
+        if (max_shift < params.tolerance) {
+            iter++; // Count the final converged iteration
+            break;
+        }
     }
+
+    return KMeansResult{centroids, iter};
+}
 
 } // namespace sequential
