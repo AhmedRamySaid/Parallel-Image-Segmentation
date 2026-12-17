@@ -9,8 +9,20 @@ add_executable(Parallel_Image_Segmentation main.cpp
         src/common/image_io.cpp
         include/image_io.h
         include/kmeans_common.h
-        src/mpi/mpi.cpp
         src/openmp/openmp.cpp
         src/sequential/sequential.cpp
         src/common/kmeans_common.cpp
 )
+
+find_package(MPI QUIET COMPONENTS CXX)
+if(MPI_CXX_FOUND)
+    add_executable(mpi_test
+            src/mpi/mpi_main.cpp
+            src/mpi/mpi.cpp
+            src/common/image_io.cpp
+            src/common/kmeans_common.cpp
+    )
+    target_link_libraries(mpi_test PRIVATE MPI::MPI_CXX)
+else()
+    message(STATUS "MPI C++ support unavailable, skipping mpi_test")
+endif()
