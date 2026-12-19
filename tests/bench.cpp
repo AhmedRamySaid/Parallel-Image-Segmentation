@@ -170,7 +170,7 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
 
     std::ofstream csv;
     if (rank == 0) {
-        fs::create_directories("results");
+        fs::create_directories(fs::path(CSV_PATH).parent_path());
         bool fresh = !fs::exists(CSV_PATH) || fs::file_size(CSV_PATH) == 0;
         csv.open(CSV_PATH, std::ios::app);
         if (fresh)
@@ -247,11 +247,20 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
 
 // ---------------------------------------------------------------- Excel report
 
+static const char* REPORT_SCRIPT = "tests/report_maker.py";
+
 static void update_report() {
     if (!fs::exists(CSV_PATH)) return;
-    if (std::system("python tools/make_report.py") != 0 && std::system("py tools/make_report.py") != 0)
-        std::printf("Could not run tools/make_report.py (is Python + openpyxl installed?). "
-                    "Raw data is safe in %s\n", CSV_PATH);
+    if (!fs::exists(REPORT_SCRIPT)) {
+        std::printf("Report script not found: %s (run bench.exe from the project root). "
+                    "Raw data is safe in %s\n", REPORT_SCRIPT, CSV_PATH);
+        return;
+    }
+    std::string args = std::string(" ") + REPORT_SCRIPT + " " + CSV_PATH;
+    if (std::system(("python" + args).c_str()) != 0 &&
+        std::system(("py" + args).c_str()) != 0)
+        std::printf("Could not run %s (is Python + openpyxl installed?). "
+                    "Raw data is safe in %s\n", REPORT_SCRIPT, CSV_PATH);
 }
 
 // ---------------------------------------------------------------- input (menu / command line)
