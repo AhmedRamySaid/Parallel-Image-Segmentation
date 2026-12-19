@@ -4,14 +4,31 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
 
 namespace mpi_kmeans {
 KMeansResult run_kmeans(const uint8_t* image, int n, const KMeansParams& params) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // 0. Split the n pixels across ranks. Every rank computes the same split.
+    //    `image` is only read on rank 0; the other ranks pass nullptr.
+    std::vector<int> counts(size), displs(size);
+    int base = n / size, rem = n % size, off = 0;
+    for (int r = 0; r < size; ++r) {
+        counts[r] = base + (r < rem ? 1 : 0);
+        displs[r] = off;
+        off += counts[r];
+    }
+    std::vector<uint8_t> local(counts[rank]);
+    MPI_Scatterv(image, counts.data(), displs.data(), MPI_UNSIGNED_CHAR,
+                 local.data(), counts[rank], MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+
     // 1. Each rank builds a histogram of its own slice (the O(n / p) parallel work).
-    //    An empty slice just contributes an all-zero histogram.
     std::array<int, 256> local_hist{};
-    for (int i = 0; i < n; ++i) {
-        ++local_hist[image[i]];
+    for (uint8_t p : local) {
+        ++local_hist[p];
     }
 
     // 2. One collective combines the slices: every rank now holds the histogram
