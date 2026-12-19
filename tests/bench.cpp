@@ -33,6 +33,7 @@ enum class Mode { Seq = 0, Omp = 1, Mpi = 2 };
 struct Config {
     int  do_gen = 0, do_run = 0, quit = 0;
     int  mode = 0;
+    int  local_data = 0;     // MPI only: 1 = every rank loads the image (no scatter)
     int  size_mp = 0;        // 0 = every generated size
     int  reps = 1;           // 1 = single run, >1 = batch (plus 1 discarded warm-up)
     int  K = 3;
@@ -148,6 +149,9 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
     const Mode mode = static_cast<Mode>(cfg.mode);
     MPI_Comm comm = MPI_COMM_WORLD;
 
+    std::string label = mode_name(mode);
+    if (mode == Mode::Mpi && cfg.local_data) label += "-local";
+
     if (mode != Mode::Mpi && size > 1) {
         if (rank == 0)
             std::printf("seq/omp must be run without mpiexec: idle MPI ranks spin and would distort the timings.\n");
@@ -191,7 +195,7 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
         // Only rank 0 touches the disk; image dimensions are broadcast.
         uint8_t* image = nullptr;
         int dims[3] = {0, 0, 0};                                         // w, h, ok
-        if (rank == 0) {
+        if (rank == 0 || cfg.local_data) {                               // <-- changed
             fs::path p = fs::path(BENCH_DIR) / cfg.name / (std::string(cfg.name) + "_" + std::to_string(mp) + "MP.png");
             image = input_image(&dims[0], &dims[1], p.string().c_str());
             dims[2] = image ? 1 : 0;
@@ -229,7 +233,7 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
                 e2e_all.push_back(e2e);
                 comp_all.push_back(comp);
 
-                csv << now_str() << ',' << cfg.name << ',' << mp << ',' << n << ',' << mode_name(mode) << ','
+                csv << now_str() << ',' << cfg.name << ',' << mp << ',' << n << ',' << label << ','
                     << (mode == Mode::Mpi ? size : 1) << ',' << (mode == Mode::Omp ? t : 1) << ',' << cfg.K << ','
                     << (r - warm + 1) << ',' << e2e << ',' << sc << ',' << comp << ',' << res.iterations << ','
                     << (ok ? 1 : 0) << ',' << hw << '\n';
@@ -237,11 +241,11 @@ static void run_benchmark(const Config& cfg, int rank, int size) {
             if (rank == 0) {
                 csv.flush();
                 std::printf("[%s procs=%d threads=%d] %3d MP: median e2e %9.3f ms | compute %9.3f ms | %d run(s) | %s\n",
-                            mode_name(mode), mode == Mode::Mpi ? size : 1, mode == Mode::Omp ? t : 1, mp,
+                            label.c_str(), mode == Mode::Mpi ? size : 1, mode == Mode::Omp ? t : 1, mp,
                             median(e2e_all), median(comp_all), cfg.reps, all_ok ? "correct" : "MISMATCH vs sequential");
             }
         }
-        if (rank == 0) free_image(image);
+        if (image) free_image(image);
     }
 }
 
@@ -314,6 +318,7 @@ static bool menu(Config& c) {
         set_str(c.name, sizeof c.name, ask("Image set name"));
         std::string m = ask("Algorithm (seq/omp/mpi)", "seq");
         while (!g_eof && !parse_mode(m, c.mode)) m = ask("Please enter seq, omp or mpi", "seq");
+        if (c.mode == 2) c.local_data = (ask("MPI data: local or scatter", "local") == "local");
         std::string sz = ask("Image size in MP (e.g. 4) or 'all'", "all");
         c.size_mp = (sz == "all") ? 0 : std::atoi(sz.c_str());
         c.reps = std::max(1, std::atoi(ask("Runs (1 = single run, >1 = batch with 1 warm-up)", "10").c_str()));
@@ -334,6 +339,7 @@ static bool parse_cli(int argc, char** argv, Config& c) {
         else if (a.rfind("--", 0) == 0 && i + 1 < argc) kv[a.substr(2)] = argv[++i];
         else { std::fprintf(stderr, "Bad argument: %s\n", a.c_str()); return false; }
     }
+    if (kv.count("data")) c.local_data = (kv["data"] == "local");
     if (kv.count("name")) set_str(c.name, sizeof c.name, kv["name"]);
     if (kv.count("src"))  set_str(c.src, sizeof c.src, kv["src"]);
     if (kv.count("maxmp")) c.max_mp = std::atoi(kv["maxmp"].c_str());
