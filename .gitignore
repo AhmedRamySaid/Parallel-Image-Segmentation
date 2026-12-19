@@ -30,3 +30,6 @@ Makefile
 *.gcov
 perf.data*
 gmon.out
+data/output/result/bench_runs.csv
+data/benchmark
+*.exe

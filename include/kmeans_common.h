@@ -31,6 +31,7 @@ namespace openmp_kmeans {
 }
 
 namespace mpi_kmeans {
+    extern double last_scatter_ms;   // time spent in MPI_Scatterv on this rank (set by run_kmeans)
     KMeansResult run_kmeans(const uint8_t* image, int n, const KMeansParams& params);
 }
 
