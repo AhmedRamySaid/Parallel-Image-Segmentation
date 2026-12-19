@@ -7,11 +7,18 @@ namespace sequential {
     KMeansResult run_kmeans(const uint8_t* image, int n, const KMeansParams& params) {
         vector<double> centroids = init_centroids(params.K);
 
-        // 1. Build 256-bin intensity histogram once: O(n)
+        // 1. Build multiple 256-bin intensity histogram then merge: O(n)
         array<int, 256> hist{};
-        for (int i = 0; i < n; ++i) {
-            hist[image[i]]++;
+        int h[4][256] = {};
+        int i = 0;
+        for (; i + 4 <= n; i += 4) {
+            h[0][image[i]]++;
+            h[1][image[i + 1]]++;
+            h[2][image[i + 2]]++;
+            h[3][image[i + 3]]++;
         }
+        for (; i < n; ++i) h[0][image[i]]++;     // the last 0-3 pixels
+        for (int v = 0; v < 256; ++v) hist[v] = h[0][v] + h[1][v] + h[2][v] + h[3][v];
 
         int K = params.K;
         vector<double> sum(K, 0.0);
